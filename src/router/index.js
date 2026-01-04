@@ -1,25 +1,69 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+import { createRouter, createWebHistory } from "vue-router";
+import { useAuthStore } from "@/stores/index.js";
 
 const routes = [
-  {
-    path: '/',
-    name: 'home',
-    component: HomeView
+  { 
+    path: "/", 
+    name: "Home", 
+    component: () => import("@/views/HomeView.vue"), 
+    meta: { requiresAuth: true } 
+  },
+  { 
+    path: "/login", 
+    name: "Login", 
+    component: () => import("@/views/LoginView.vue"),
+    meta: { requiresGuest: true }
+  },
+  { 
+    path: "/dashboard", 
+    name: "Dashboard", 
+    component: () => import("@/views/DashboardView.vue"), 
+    meta: { requiresAuth: true } 
+  },
+  { 
+    path: "/project/:id", 
+    name: "ProjectDetail", 
+    component: () => import("@/views/ProjectDetailView.vue"), 
+    meta: { requiresAuth: true } 
   },
   {
-    path: '/about',
-    name: 'about',
-    // route level code-splitting
-    // this generates a separate chunk (about.[hash].js) for this route
-    // which is lazy-loaded when the route is visited.
-    component: () => import(/* webpackChunkName: "about" */ '../views/AboutView.vue')
+    path: "/:pathMatch(.*)*",
+    redirect: "/"
   }
-]
+];
 
 const router = createRouter({
-  history: createWebHistory(process.env.BASE_URL),
+  history: createWebHistory(),
   routes
-})
+});
 
-export default router
+router.beforeEach((to, from, next) => {
+  const authStore = useAuthStore();
+  
+  // Wait for auth initialization
+  if (authStore.initializing) {
+    // Watch for initialization to complete
+    const unwatch = authStore.$subscribe((mutation, state) => {
+      if (!state.initializing) {
+        unwatch();
+        checkNavigation();
+      }
+    });
+  } else {
+    checkNavigation();
+  }
+  
+  function checkNavigation() {
+    const isAuthenticated = authStore.isAuthenticated;
+    
+    if (to.meta.requiresAuth && !isAuthenticated) {
+      next("/login");
+    } else if (to.meta.requiresGuest && isAuthenticated) {
+      next("/");
+    } else {
+      next();
+    }
+  }
+});
+
+export default router;

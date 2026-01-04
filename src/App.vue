@@ -1,30 +1,43 @@
 <template>
-  <nav>
-    <router-link to="/">Home</router-link> |
-    <router-link to="/about">About</router-link>
-  </nav>
-  <router-view/>
+  <router-view v-if="!initializing" />
+  <LoadingSpinner v-else fullscreen message="Chargement..." />
 </template>
 
+<script setup>
+import { ref, onMounted } from "vue";
+import { useAuthStore } from "@/stores/index.js";
+import LoadingSpinner from "@/components/LoadingSpinner.vue";
+
+const authStore = useAuthStore();
+const initializing = ref(true);
+
+onMounted(() => {
+  authStore.initAuthListener();
+  
+  setTimeout(() => {
+    initializing.value = false;
+  }, 500);
+});
+</script>
+
 <style>
-#app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #f5f7fa, #e8ecf1);
+  min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-align: center;
-  color: #2c3e50;
 }
 
-nav {
-  padding: 30px;
-}
-
-nav a {
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-nav a.router-link-exact-active {
-  color: #42b983;
+#app {
+  min-height: 100vh;
 }
 </style>
